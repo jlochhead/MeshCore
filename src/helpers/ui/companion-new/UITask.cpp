@@ -521,7 +521,13 @@ public:
       const char* ssid = _node_prefs->getWifiSSID();
       display.setTextSize(1);
       display.setColor(UIColor::primary_txt);
-      display.drawTextCentered(display.width() / 2, 18, wifi_on ? "Using Wi-Fi" : "Using Bluetooth");
+      if (wifi_on && WiFi.status() == WL_CONNECTED) {
+        char title[32];
+        snprintf(title, sizeof(title), "Using Wi-Fi %ddBm", (int)WiFi.RSSI());
+        display.drawTextCentered(display.width() / 2, 18, title);
+      } else {
+        display.drawTextCentered(display.width() / 2, 18, wifi_on ? "Using Wi-Fi" : "Using Bluetooth");
+      }
       display.setColor(UIColor::secondary_txt);
       if (wifi_on) {
         if (WiFi.status() != WL_CONNECTED) strcpy(tmp, "connecting...");

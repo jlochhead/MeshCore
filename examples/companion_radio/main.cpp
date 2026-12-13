@@ -277,6 +277,10 @@ void setup() {
 #else
     WiFi.begin(wifi_ssid, wifi_pwd);
 #endif
+#ifdef WIFI_BLE_EXCLUSIVE
+    // modem sleep adds hundreds of ms of latency; it is only required while BLE shares the radio
+    WiFi.setSleep(false);
+#endif
     wifi_interface.begin(TCP_PORT);
     interface_manager.addInterface(InterfaceType::WiFi, &wifi_interface);
   } else {
