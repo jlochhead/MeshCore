@@ -301,6 +301,10 @@ void setup() {
 #endif
 
 #ifdef HAS_ESP_MDNS
+#ifdef WIFI_BLE_EXCLUSIVE
+  if (wifi_enabled)   // no network stack in Bluetooth mode
+#endif
+  {
   const char* nodeName = the_mesh.getNodeName();
 
   // "meshcore_" prefix + sanitized node name, capped at 63 chars (max DNS label length)
@@ -327,6 +331,7 @@ void setup() {
     MDNS.addServiceTxt("meshcore", "tcp", "protocol-version", (const char*)protocol);
     MDNS.addServiceTxt("meshcore", "tcp", "build-date", __DATE__);
     MDNS.addServiceTxt("meshcore", "tcp", "build-time", __TIME__);
+  }
   }
 #endif
 
