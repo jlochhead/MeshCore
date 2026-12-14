@@ -275,11 +275,12 @@ void setup() {
     WiFi.beginNoBlock(wifi_ssid, wifi_pwd);
     last_wifi_reconnect_attempt = millis();   // let DHCP finish before the poll can retry
 #else
-    WiFi.begin(wifi_ssid, wifi_pwd);
-#endif
 #ifdef WIFI_BLE_EXCLUSIVE
-    // modem sleep adds hundreds of ms of latency; it is only required while BLE shares the radio
+    // modem sleep adds hundreds of ms of latency; it is only required while BLE shares the radio.
+    // Set it before joining so the access point never sees this station as power-saving.
     WiFi.setSleep(false);
+#endif
+    WiFi.begin(wifi_ssid, wifi_pwd);
 #endif
     wifi_interface.begin(TCP_PORT);
     interface_manager.addInterface(InterfaceType::WiFi, &wifi_interface);
@@ -397,6 +398,12 @@ void loop() {
     board.sleep(0); // nrf ignores seconds param, sleeps whenever possible
 #endif
   }
+
+#if defined(ESP32) && defined(ENABLE_WIFI_INTERFACE)
+  // Without a yield this loop spins flat out on ESP32 and the network stack drops packets
+  // (Station G1: ~70% ping loss at 200-900 ms, vs 0% loss at ~6 ms with this 1 ms pause).
+  if (wifi_enabled) vTaskDelay(1);
+#endif
 
 #ifdef ENABLE_WIFI_INTERFACE
   if (wifi_enabled) {
