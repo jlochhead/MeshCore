@@ -1,0 +1,93 @@
+name: Station G1 Builds
+
+# Builds the Station G1 firmwares on every change to main (and checks pull requests into main).
+# Each build on main is published as a GitHub release with ready-to-flash files.
+
+permissions:
+  contents: write
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'examples/**'
+      - 'variants/**'
+      - 'platformio.ini'
+      - 'build.sh'
+      - 'merge-bin.py'
+      - '.github/workflows/station-g1-builds.yml'
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: station-g1-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        environment:
+          - Station_G1_companion_radio_ble_wifi
+          - Station_G1_companion_radio_ble
+          - Station_G1_companion_radio_usb
+          - Station_G1_repeater
+    steps:
+      - name: Clone Repo
+        uses: actions/checkout@v6
+
+      - name: Setup Build Environment
+        uses: ./.github/actions/setup-build-environment
+
+      - name: Build ${{ matrix.environment }}
+        env:
+          FIRMWARE_VERSION: g1.${{ github.run_number }}
+        run: bash build.sh build-firmware ${{ matrix.environment }}
+
+      - name: Upload Files
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.environment }}
+          path: out
+          if-no-files-found: error
+
+  release:
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download Files
+        uses: actions/download-artifact@v8
+        with:
+          merge-multiple: true
+          path: out
+
+      - name: Publish Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          SHORT_SHA="${GITHUB_SHA::7}"
+          TAG="station-g1-${{ github.run_number }}"
+          cat > notes.md <<EOF
+          Station G1 firmware built from main at ${SHORT_SHA}.
+
+          | File | What it is |
+          |---|---|
+          | \`Station_G1_companion_radio_ble_wifi-*\` | Companion, Bluetooth **or** Wi-Fi (switch on the screen's Connection page) |
+          | \`Station_G1_companion_radio_ble-*\` | Companion, Bluetooth only |
+          | \`Station_G1_companion_radio_usb-*\` | Companion over USB |
+          | \`Station_G1_repeater-*\` | Repeater |
+
+          - **\`-merged.bin\`**: first install (or replacing Meshtastic). Flash at address 0x0.
+          - **\`.bin\`**: update an existing MeshCore install. Flash at address 0x10000; keeps settings and contacts.
+          EOF
+          gh release create "$TAG" out/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "Station G1 build ${{ github.run_number }} (${SHORT_SHA})" \
+            --notes-file notes.md \
+            --latest
