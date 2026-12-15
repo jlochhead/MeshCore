@@ -1,3 +1,7 @@
+> **This is an unofficial fork of [MeshCore](https://github.com/meshcore-dev/MeshCore) for the B&Q Station G1.**
+> Firmware downloads and G1 instructions: [STATION_G1.md](STATION_G1.md).
+> For any other device, use the [official MeshCore project](https://github.com/meshcore-dev/MeshCore).
+
 ## About MeshCore
 
 MeshCore is a lightweight, portable C++ library that enables multi-hop packet routing for embedded projects using LoRa and other packet radios. It is designed for developers who want to create resilient, decentralized communication networks that work without the internet.
